@@ -1972,8 +1972,7 @@
       return availableLangs[0];
     }
 
-    function pickInitialChapter(lang) {
-      if (urlInit.ch && catalog[urlInit.ch] && catalog[urlInit.ch][lang]) return urlInit.ch;
+    function pickDefaultChapter(lang) {
       if (opts.defaultChapter && catalog[opts.defaultChapter] && catalog[opts.defaultChapter][lang]) {
         return opts.defaultChapter;
       }
@@ -1981,6 +1980,11 @@
         if (catalog[id][lang]) return id;
       }
       return chapterIds[0];
+    }
+
+    function pickInitialChapter(lang) {
+      if (urlInit.ch && catalog[urlInit.ch] && catalog[urlInit.ch][lang]) return urlInit.ch;
+      return pickDefaultChapter(lang);
     }
 
     // Per-language AST + Global DAG cache (lazy: parsed once per language, zero DOM/MathML cost)
@@ -2316,11 +2320,12 @@
             const searchRows = dag.order.map((entry) => {
               const kindLabel = langPack.kinds[entry.kind] || entry.kind;
               const chLabel = entry.chapterLabel || "";
+              const secPart = entry.sec ? langPack.tocSearchSecLabel(entry.sec) : "";
               const hay = (
                 entry.id + " " + entry.name + " " + plainSearchText(entry.name) +
-                " " + kindLabel + " " + chLabel + " " + (entry.section || "")
+                " " + kindLabel + " " + chLabel + " " + (entry.sec || "") + " " + secPart
               ).toLowerCase();
-              return { entry, kindLabel, chLabel, hay };
+              return { entry, kindLabel, chLabel, secPart, hay };
             });
 
             const updateTocSearch = () => {
@@ -2343,8 +2348,7 @@
                 sResults.innerHTML = `${countHtml}<p class="drawer-empty">${escHtml(langPack.tocSearchEmpty)}</p>`;
                 return;
               }
-              const listHtml = hits.map(({ entry, kindLabel, chLabel }) => {
-                const secPart = entry.section ? langPack.tocSearchSecLabel(entry.section) : "";
+              const listHtml = hits.map(({ entry, kindLabel, chLabel, secPart }) => {
                 const metaText = (isMultiChapter && chLabel)
                   ? (secPart ? `${chLabel} · ${secPart}` : chLabel)
                   : secPart;
@@ -2669,13 +2673,14 @@ ${usedByHtml}`;
     // Browser Back / Forward support via URL hashchange
     window.addEventListener("hashchange", () => {
       if (suppressHashChange) return;
+      const rawHash = (window.location.hash || "").replace(/^#/, "");
       const st = parseUrlState();
       const nextLang = (st.lang && availableLangs.includes(normalizeLang(st.lang)))
         ? normalizeLang(st.lang)
         : currentLang;
       const nextCh = (st.ch && catalog[st.ch])
         ? st.ch
-        : currentChapterId;
+        : (!rawHash ? pickDefaultChapter(nextLang) : currentChapterId);
 
       if (nextLang !== currentLang || nextCh !== currentChapterId) {
         renderView(nextCh, nextLang, {
