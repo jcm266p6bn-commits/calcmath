@@ -1504,7 +1504,7 @@
               if (chM) {
                 const chTarget = chM[1];
                 const idTarget = chM[2] ? ` data-ch-anchor="${escHtml(chM[2])}"` : "";
-                out += `<button type="button" class="chapter-link" data-ch-link="${escHtml(chTarget)}"${idTarget}>${renderRich(lb.content)}</button>`;
+                out += `<span role="button" tabindex="0" class="chapter-link" data-ch-link="${escHtml(chTarget)}"${idTarget}>${renderRich(lb.content)}</span>`;
                 i = url.end;
                 continue;
               }
@@ -1537,7 +1537,7 @@
             const labelSrc = overrideLabel !== null ? overrideLabel : (info ? info.name : id);
             const cls = info ? "ref-link" : "ref-link ref-missing";
             const noteHtml = note !== null ? `<span class="ref-note">${renderRich(langPack.formatNote(note))}</span>` : "";
-            out += `<button type="button" class="${cls}" data-ref="${escHtml(id)}">${renderInlineMathAndStyle(labelSrc)}</button>${noteHtml}`;
+            out += `<span role="button" tabindex="0" class="${cls}" data-ref="${escHtml(id)}">${renderInlineMathAndStyle(labelSrc)}</span>${noteHtml}`;
             i = pos;
             continue;
           }
@@ -2632,7 +2632,7 @@ ${usedByHtml}`;
 
       // Close drawer when clicking outside drawer/topbar/interactive controls (desktop & Safari 14 safe)
       if (drawerIsOpen) {
-        if (e.target.closest("#drawer") || e.target.closest(".topbar") || e.target.closest(".practice-bar") || e.target.closest("button, a")) {
+        if (e.target.closest("#drawer") || e.target.closest(".topbar") || e.target.closest(".practice-bar") || e.target.closest("button, a, [role='button']")) {
           return;
         }
         const sel = window.getSelection ? window.getSelection().toString() : "";
@@ -2641,9 +2641,16 @@ ${usedByHtml}`;
       }
     });
 
-    // Keyboard support (Enter / Space) for tap-to-peek elements
+    // Keyboard support (Enter / Space) for inline reference/chapter links & tap-to-peek elements
     appEl.addEventListener("keydown", (e) => {
-      if (!hideHintsOn || (e.key !== "Enter" && e.key !== " ")) return;
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const inlineBtn = e.target.closest(".ref-link, .chapter-link");
+      if (inlineBtn && e.target === inlineBtn) {
+        e.preventDefault();
+        inlineBtn.click();
+        return;
+      }
+      if (!hideHintsOn) return;
       const peekEl = e.target.closest(".calc-hint-inner, .calc-endnote");
       if (!peekEl || e.target !== peekEl) return;
       const proofBlock = peekEl.closest(".proof-block");

@@ -535,6 +535,7 @@ body.show-ids .stable-id {
 
 .calc-expr {
   grid-column: 2;
+  min-width: 0;
   font-size: 1.04rem;
   line-height: 1.6;
   padding: 0.12rem 0;
@@ -550,20 +551,20 @@ body.show-ids .stable-id {
 .calc-hint {
   grid-column: 2;
   justify-self: start;
-  width: fit-content;
+  min-width: 0;
   max-width: 100%;
   margin: 0.08rem 0 0.18rem;
 }
 
 .calc-hint-inner {
   position: relative;
-  display: inline-block;
-  width: fit-content;
+  display: block;
   max-width: 100%;
   padding: 0.16em 0.72em;
   font-size: 0.89rem;
   line-height: 1.6;
   color: var(--ink-soft);
+  overflow-wrap: break-word;
 }
 
 .calc-hint-inner::before,
@@ -677,16 +678,17 @@ math .mml-overline {
 
 /* ---------- Reference Chips / Links ---------- */
 .ref-link {
-  appearance: none;
-  border: none;
+  display: inline;
   background: transparent;
-  padding: 0.02em 0.12em;
+  padding: 0.02em 0.1em;
   margin: 0;
   font: inherit;
   color: var(--accent);
   border-bottom: 1px dotted var(--accent-underline);
   cursor: pointer;
   border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
@@ -753,6 +755,33 @@ math .mml-overline {
 }
 
 @media (max-width: 680px) {
+  .book-main {
+    padding: 1.5rem 1rem 5rem;
+  }
+  .proof-block {
+    padding-left: 0.65rem;
+  }
+  .calc-grid {
+    column-gap: 0.55rem;
+  }
+  .calc-hint-inner {
+    padding: 0.16em 0.58em;
+  }
+  .calc-endnote {
+    display: inline-flex;
+    align-items: baseline;
+    max-width: 100%;
+    margin-left: 0.65rem;
+    white-space: normal;
+  }
+  .calc-endnote-dash {
+    flex-shrink: 0;
+    white-space: pre;
+  }
+  .calc-endnote-box {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
   .drawer {
     top: auto;
     left: 0;
@@ -1291,17 +1320,17 @@ body.hide-hints .proof-block:not(.practice-active) .calc-endnote:not(.is-peeked)
 
 /* ---------- Cover Page & Inline Chapter Links ---------- */
 .chapter-link {
-  appearance: none;
-  border: none;
+  display: inline;
   background: transparent;
-  padding: 0.04em 0.14em;
+  padding: 0.04em 0.12em;
   margin: 0;
   font: inherit;
   color: var(--accent);
   border-bottom: 1px dotted var(--accent-underline);
   cursor: pointer;
   border-radius: 3px;
-  text-align: left;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
