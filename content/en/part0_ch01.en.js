@@ -741,7 +741,7 @@ window.BookEngine.registerChapter("part0_ch01", "en", [
   "",
   "While equivalence $\\equiv$ captures symmetric equality of propositions, implication $\\Rightarrow$ and follows-from $\\Leftarrow$ capture an ordering of logical strength. Precedence is $\\land, \\lor > \\Rightarrow, \\Leftarrow > \\equiv, \\not\\equiv > \\Leftrightarrow$, and chains of three or more terms such as $A \\Rightarrow B \\Rightarrow C$ are syntactic sugar for $(A \\Rightarrow B) \\land (B \\Rightarrow C)$ (hence nested implications $A \\Rightarrow (B \\Rightarrow C)$ must always be parenthesized).",
   "",
-  "To keep object-level and meta-level terminology distinct, we call the connective $\\Leftarrow$ **follows-from** (also known as *consequence*), use **derivable** for the syntactic metalinguistic relation $\\vdash$, and use **semantic entailment** (or *logical consequence*) for the semantic relation $\\models$.",
+  "To keep object-level and meta-level terminology distinct, we call the connective $\\Leftarrow$ **follows-from** (also known as *consequence*), use **derivable** for the syntactic metalinguistic relation $\\vdash$, and use **@ref:A1.SemDef{semantic entailment}** (or *logical consequence*) for the semantic relation $\\models$.",
   "",
   ":::def {#PL.DefImp name=\"Definition of Implication\"}",
   "$$A \\Rightarrow B \\triangleq A \\lor B \\equiv B$$",
@@ -1143,5 +1143,7 @@ window.BookEngine.registerChapter("part0_ch01", "en", [
   "| @MT.ChainImp | 1.5 | @ref:A1.PfChainImp{A1.4} | Induction on step count $n \\ge 1$ |",
   "| @MT.MonAmon | 1.5 | @ref:A1.PfMonAmon{A1.6} | Structural induction via @ref:A1.IDForm, @ref:A1.FormDisjoint, and @ref:A1.FormComp |",
   "| @MT.DualityImp | 1.5 | @ref:A1.PfDualityImp{A1.6} | @ref:A1.PfDuality combined with @PL.DefImp and @PL.ImpConj |",
-  "| @MT.Deduction | 1.6 | @ref:A1.PfDeduction{A1.7} | Induction on proof length (@PL.Leibniz step reduced to primitives via @ref:A1.CondLeibniz and @ref:A1.DefElim) |"
-], {"label": "Chapter 1: Propositional Calculus", "part": "Part 0: The Engine of Calculational Reasoning"});
+  "| @MT.Deduction | 1.6 | @ref:A1.PfDeduction{A1.7} | Induction on proof length (@PL.Leibniz step reduced to primitives via @ref:A1.CondLeibniz and @ref:A1.DefElim) |",
+  "",
+  "Finally, Section A1.8 of Appendix A1 introduces two-valued valuation semantics (@ref:A1.SemDef) and proves that the seven-axiom, two-rule system built in this chapter is free from contradiction (@ref:A1.Soundness) and misses no tautology (@ref:A1.Post and @ref:A1.FiniteComplete)."
+], {"label": "Ch. 1: Propositional Calculus", "part": "Part 0: Calculational Logic"});

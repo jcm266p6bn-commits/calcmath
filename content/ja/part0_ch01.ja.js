@@ -742,7 +742,7 @@ window.BookEngine.registerChapter("part0_ch01", "ja", [
   "",
   "同値 $\\equiv$ が「対称な等しさ」を表すのに対し、含意 $\\Rightarrow$ と逆含意 $\\Leftarrow$ は論理式のあいだの「強弱の順序」を表す。優先順位は $\\land, \\lor > \\Rightarrow, \\Leftarrow > \\equiv, \\not\\equiv > \\Leftrightarrow$ とし、3項以上の連鎖 $A \\Rightarrow B \\Rightarrow C$ は $(A \\Rightarrow B) \\land (B \\Rightarrow C)$ を表す構文糖衣とする（したがって入れ子含意 $A \\Rightarrow (B \\Rightarrow C)$ には必ず括弧を明示する）。",
   "",
-  "なお、用語の混同を避けるため、オブジェクト言語の結合子 $\\Leftarrow$ は **逆含意**（*follows-from* / *consequence*）と呼び、メタレベルの構文関係 $\\vdash$ は **導出（可能）**、意味論的関係 $\\models$ は **論理的帰結** と呼び分ける。",
+  "なお、用語の混同を避けるため、オブジェクト言語の結合子 $\\Leftarrow$ は **逆含意**（*follows-from* / *consequence*）と呼び、メタレベルの構文関係 $\\vdash$ は **導出（可能）**、意味論的関係 $\\models$ は **@ref:A1.SemDef{論理的帰結}** と呼び分ける。",
   "",
   ":::def {#PL.DefImp name=\"含意の定義\"}",
   "$$A \\Rightarrow B \\triangleq A \\lor B \\equiv B$$",
@@ -1144,5 +1144,7 @@ window.BookEngine.registerChapter("part0_ch01", "ja", [
   "| @MT.ChainImp | 1.5 | @ref:A1.PfChainImp{A1.4} | ステップ数 $n \\ge 1$ に関する帰納法 |",
   "| @MT.MonAmon | 1.5 | @ref:A1.PfMonAmon{A1.6} | @ref:A1.IDForm・@ref:A1.FormDisjoint・@ref:A1.FormComp による構造帰納法 |",
   "| @MT.DualityImp | 1.5 | @ref:A1.PfDualityImp{A1.6} | @ref:A1.PfDuality と @PL.DefImp・@PL.ImpConj |",
-  "| @MT.Deduction | 1.6 | @ref:A1.PfDeduction{A1.7} | 証明の長さに関する帰納法（@PL.Leibniz 部は @ref:A1.DefElim を用いた @ref:A1.CondLeibniz で原始言語へ還元） |"
-], {"label": "第1章 命題計算", "part": "第0部 計算的推論のエンジン"});
+  "| @MT.Deduction | 1.6 | @ref:A1.PfDeduction{A1.7} | 証明の長さに関する帰納法（@PL.Leibniz 部は @ref:A1.DefElim を用いた @ref:A1.CondLeibniz で原始言語へ還元） |",
+  "",
+  "さらに付録 A1 の最終節（A1.8 節）では、2値付値による意味論（@ref:A1.SemDef）を導入し、この章で築いた7公理・2規則の体系が矛盾を含まないこと（@ref:A1.Soundness）および恒真式を1つも取りこぼさないこと（@ref:A1.Post・@ref:A1.FiniteComplete）を証明する。"
+], {"label": "第1章 命題計算", "part": "第0部 論理の計算体系"});
