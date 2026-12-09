@@ -24,6 +24,6 @@ window.BookEngine.registerChapter("cover", "en", [
   "",
   "* **Tap-to-inspect references**: Click or tap any law name in prose or inside corner-bracket hints to inspect its statement, premises, and dependents in the side drawer—and jump directly across chapters.",
   "* **Two practice modes**: Toggle **Hide Hints** in the top bar to mask all step hints and endnotes across the page (tap any masked hint to peek), or use **Step Practice** inside individual calculational proofs to reveal steps one line at a time.",
-  "* **Navigation, language, and themes**: Open **Contents** in the top-left to switch chapters or sections. Use **`JA | EN`** to switch between Japanese and English while keeping your current chapter and scroll position, and **`Paper / Sepia / Ink`** to change the color theme.",
+  "* **Navigation, search, language, and themes**: Open **Contents** in the top-left to switch chapters or sections, or **search laws and IDs across all chapters** from the search box at the top. Use **`JA | EN`** to switch between Japanese and English while keeping your current chapter and scroll position, and **`Paper / Sepia / Ink`** to change the color theme.",
   "* **Automatic DAG verification**: Click the **`DAG`** badge in the top-right to inspect the global cross-chapter dependency report (checking for undefined, forward, and cyclic references), and toggle **Show IDs** to display stable IDs (e.g., `[PL.DisjOverEq]`)."
 ], {"label": "Cover", "part": "", "isCover": true});
