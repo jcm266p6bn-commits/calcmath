@@ -7,7 +7,7 @@
      - Backwards compatible with v1 single-chapter registration & embedded markdown
      - In-page JA | EN toggle preserving chapter, scroll anchor, hints & open drawer
      - file:// compatible URL hash state (#ch=...&lang=...&id=...) + Back/Forward history
-     - 2-tier TOC drawer (Chapters & Appendices + current chapter h2/h3 with live highlight)
+     - 2-tier TOC drawer (cross-chapter law/ID search + Chapters & Appendices + current chapter h2/h3)
      - Cross-chapter reference drawer with on-demand MathML rendering & chapter jump
      - Support for `lemma` declaration kind alongside axiom/rule/def/sugar/derived/theorem/meta
      - List item continuation support (indented $$...$$ display math & prose inside <li>)
@@ -38,6 +38,11 @@
       drawerTitleToc: "目次",
       tocChaptersHeading: "章・付録",
       tocSectionsHeading: "この章の目次",
+      tocSearchPlaceholder: "法則名・ID で全章検索…",
+      tocSearchClear: "検索をクリア",
+      tocSearchCount: (n, total) => `${n} 件ヒット（全 ${total} 件）`,
+      tocSearchEmpty: "該当する法則・宣言はありません。",
+      tocSearchSecLabel: (sec) => `${sec}節`,
       hideHints: "ヒント隠し",
       hintPeekTitle: "クリックでヒントを表示／隠す",
       hintMaskedCue: "···",
@@ -129,6 +134,11 @@
       drawerTitleToc: "Contents",
       tocChaptersHeading: "Chapters & Appendices",
       tocSectionsHeading: "In This Chapter",
+      tocSearchPlaceholder: "Search laws & IDs across chapters…",
+      tocSearchClear: "Clear search",
+      tocSearchCount: (n, total) => `${n} ${n === 1 ? "match" : "matches"} (of ${total})`,
+      tocSearchEmpty: "No matching declarations found.",
+      tocSearchSecLabel: (sec) => `Sec. ${sec}`,
       hideHints: "Hide Hints",
       hintPeekTitle: "Click to reveal / hide hint",
       hintMaskedCue: "···",
@@ -680,7 +690,8 @@
         }
         if (t.cmd === "vec") return `<mover accent="true">${parseAtom()}<mo>→</mo></mover>`;
         if (t.cmd === "tilde") return `<mover accent="true">${parseAtom()}<mo>~</mo></mover>`;
-        if (t.cmd === "bar" || t.cmd === "overline") return `<mover accent="true">${parseAtom()}<mo>¯</mo></mover>`;
+        if (t.cmd === "bar") return `<mover accent="true">${parseAtom()}<mo stretchy="false">¯</mo></mover>`;
+        if (t.cmd === "overline") return `<mrow class="mml-overline">${parseAtom()}</mrow>`;
         if (t.cmd === "hat") return `<mover accent="true">${parseAtom()}<mo>^</mo></mover>`;
         if (t.cmd === "underline") return `<munder accentunder="true">${parseAtom()}<mo>_</mo></munder>`;
       }
@@ -2010,6 +2021,16 @@
     let showIdsOn = false;
     let hideHintsOn = false;
     let suppressHashChange = false;
+    let tocSearchQuery = "";
+
+    function plainSearchText(str) {
+      return String(str || "")
+        .replace(/\\(?:mathrm|mathcal|mathbb|mathbf|text|textrm|bar|overline|hat|vec|tilde)\s*\{([^}]*)\}/g, "$1")
+        .replace(/\\[a-zA-Z]+/g, " ")
+        .replace(/[$^{}]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
 
     function buildHashString(chId, lang, declId) {
       const parts = [];
@@ -2242,6 +2263,7 @@
         document.body.classList.remove("drawer-open");
         drawer.setAttribute("aria-hidden", "true");
         historyStack = [];
+        tocSearchQuery = "";
       }
 
       function renderDrawerContent(view) {
@@ -2276,7 +2298,78 @@
             ? `<div class="toc-group-label">${escHtml(langPack.tocSectionsHeading)}</div>`
             : "";
 
-          drawerBody.innerHTML = `<nav aria-label="${escHtml(langPack.drawerTitleToc)}">${chaptersHtml}${secHeading}<ul class="toc-list">${secItemsHtml}</ul></nav>`;
+          const hasDecls = dag.order.length > 0;
+          const searchHtml = hasDecls ? `
+<div class="toc-search-wrap">
+  <input type="search" id="toc-search-input" class="toc-search-input" placeholder="${escHtml(langPack.tocSearchPlaceholder)}" aria-label="${escHtml(langPack.tocSearchPlaceholder)}" autocomplete="off" spellcheck="false" />
+  <button type="button" id="toc-search-clear" class="toc-search-clear step-hidden" aria-label="${escHtml(langPack.tocSearchClear)}">×</button>
+</div>
+<div id="toc-search-results" class="toc-search-results step-hidden"></div>` : "";
+
+          drawerBody.innerHTML = `${searchHtml}<nav id="toc-default-nav" aria-label="${escHtml(langPack.drawerTitleToc)}">${chaptersHtml}${secHeading}<ul class="toc-list">${secItemsHtml}</ul></nav>`;
+
+          if (hasDecls) {
+            const sInput = document.getElementById("toc-search-input");
+            const sClear = document.getElementById("toc-search-clear");
+            const sResults = document.getElementById("toc-search-results");
+            const defaultNav = document.getElementById("toc-default-nav");
+            const searchRows = dag.order.map((entry) => {
+              const kindLabel = langPack.kinds[entry.kind] || entry.kind;
+              const chLabel = entry.chapterLabel || "";
+              const hay = (
+                entry.id + " " + entry.name + " " + plainSearchText(entry.name) +
+                " " + kindLabel + " " + chLabel + " " + (entry.section || "")
+              ).toLowerCase();
+              return { entry, kindLabel, chLabel, hay };
+            });
+
+            const updateTocSearch = () => {
+              const raw = sInput.value;
+              tocSearchQuery = raw;
+              const q = raw.trim().toLowerCase();
+              sClear.classList.toggle("step-hidden", raw.length === 0);
+              if (!q) {
+                sResults.classList.add("step-hidden");
+                sResults.innerHTML = "";
+                defaultNav.classList.remove("step-hidden");
+                return;
+              }
+              defaultNav.classList.add("step-hidden");
+              sResults.classList.remove("step-hidden");
+              const tokens = q.split(/\s+/).filter(Boolean);
+              const hits = searchRows.filter((row) => tokens.every((tk) => row.hay.includes(tk)));
+              const countHtml = `<div class="toc-search-count">${escHtml(langPack.tocSearchCount(hits.length, searchRows.length))}</div>`;
+              if (hits.length === 0) {
+                sResults.innerHTML = `${countHtml}<p class="drawer-empty">${escHtml(langPack.tocSearchEmpty)}</p>`;
+                return;
+              }
+              const listHtml = hits.map(({ entry, kindLabel, chLabel }) => {
+                const secPart = entry.section ? langPack.tocSearchSecLabel(entry.section) : "";
+                const metaText = (isMultiChapter && chLabel)
+                  ? (secPart ? `${chLabel} · ${secPart}` : chLabel)
+                  : secPart;
+                const metaHtml = metaText ? `<span class="toc-search-meta">${escHtml(metaText)}</span>` : "";
+                return `<li class="toc-search-item"><button type="button" class="toc-search-btn" data-ref="${escHtml(entry.id)}"><span class="toc-search-top"><span class="toc-search-kind">${escHtml(kindLabel)}</span><span class="toc-search-id">${escHtml(entry.id)}</span></span><span class="toc-search-name">${renderer.renderRich(entry.name)}</span>${metaHtml}</button></li>`;
+              }).join("");
+              sResults.innerHTML = `${countHtml}<ul class="toc-search-list">${listHtml}</ul>`;
+            };
+
+            sInput.value = tocSearchQuery;
+            if (tocSearchQuery.trim()) updateTocSearch();
+            sInput.addEventListener("input", updateTocSearch);
+            sInput.addEventListener("keydown", (ev) => {
+              if (ev.key === "Escape" && sInput.value.length > 0) {
+                ev.preventDefault();
+                sInput.value = "";
+                updateTocSearch();
+              }
+            });
+            sClear.addEventListener("click", () => {
+              sInput.value = "";
+              updateTocSearch();
+              sInput.focus();
+            });
+          }
           return;
         }
 
@@ -2560,6 +2653,7 @@ ${usedByHtml}`;
     });
 
     document.addEventListener("keydown", (e) => {
+      if (e.defaultPrevented) return;
       if (e.key === "Escape" && drawerIsOpen && currentState) {
         currentState.closeDrawer();
       }

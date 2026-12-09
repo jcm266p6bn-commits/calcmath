@@ -93,8 +93,8 @@ window.BookEngine.registerChapter("part0_ch01", "ja", [
   "$$A \\equiv A$$",
   ":::",
   "",
-  ":::proof {uses=\"MT.ChainEq, PL.Equanimity, PL.Leibniz\"}",
-  "まず @PL.EqSym の式全体 $(A \\equiv B) \\equiv (B \\equiv A)$ に @PL.EqAssoc を逆向きに当て、外側の括弧を左へ寄せた補助式 $((A \\equiv B) \\equiv B) \\equiv A$ を得る（@MT.ChainEq、@PL.Equanimity）。",
+  ":::proof {uses=\"PL.RuleRevEquan, PL.Equanimity, PL.Leibniz\"}",
+  "まず @PL.EqSym の式全体 $(A \\equiv B) \\equiv (B \\equiv A)$ に @PL.EqAssoc を逆向きに当て、外側の括弧を左へ寄せた補助式 $((A \\equiv B) \\equiv B) \\equiv A$ を得る（@PL.RuleRevEquan）。",
   "",
   "```calc",
   "(A \\equiv B) \\equiv (B \\equiv A) -- @PL.EqSym",
@@ -922,7 +922,7 @@ window.BookEngine.registerChapter("part0_ch01", "ja", [
   "<=> | @PL.ImpDisj[2回]",
   "(\\neg A \\lor B) \\lor (\\neg B \\lor A)",
   "<=  | @PL.Strengthen[$B, \\neg B$ を落とす]、",
-  "    | @MT.MonAmon",
+  "    | @PL.DisjSym、@MT.MonAmon",
   "\\neg A \\lor A -- @PL.LEM",
   "```",
   ":::",
@@ -1147,4 +1147,4 @@ window.BookEngine.registerChapter("part0_ch01", "ja", [
   "| @MT.Deduction | 1.6 | @ref:A1.PfDeduction{A1.7} | 証明の長さに関する帰納法（@PL.Leibniz 部は @ref:A1.DefElim を用いた @ref:A1.CondLeibniz で原始言語へ還元） |",
   "",
   "さらに付録 A1 の最終節（A1.8 節）では、2値付値による意味論（@ref:A1.SemDef）を導入し、この章で築いた7公理・2規則の体系が矛盾を含まないこと（@ref:A1.Soundness）および恒真式を1つも取りこぼさないこと（@ref:A1.Post・@ref:A1.FiniteComplete）を証明する。"
-], {"label": "第1章 命題計算", "part": "第0部 論理の計算体系"});
+], {"label": "第1章 命題計算", "part": "第0部 計算的推論のエンジン"});

@@ -93,8 +93,8 @@ window.BookEngine.registerChapter("part0_ch01", "en", [
   "$$A \\equiv A$$",
   ":::",
   "",
-  ":::proof {uses=\"MT.ChainEq, PL.Equanimity, PL.Leibniz\"}",
-  "First, apply @PL.EqAssoc in reverse to the whole formula $(A \\equiv B) \\equiv (B \\equiv A)$ of @PL.EqSym, shifting the outer parentheses to the left to obtain the auxiliary formula $((A \\equiv B) \\equiv B) \\equiv A$ (@MT.ChainEq, @PL.Equanimity).",
+  ":::proof {uses=\"PL.RuleRevEquan, PL.Equanimity, PL.Leibniz\"}",
+  "First, apply @PL.EqAssoc in reverse to the whole formula $(A \\equiv B) \\equiv (B \\equiv A)$ of @PL.EqSym, shifting the outer parentheses to the left to obtain the auxiliary formula $((A \\equiv B) \\equiv B) \\equiv A$ (@PL.RuleRevEquan).",
   "",
   "```calc",
   "(A \\equiv B) \\equiv (B \\equiv A) -- @PL.EqSym",
@@ -921,7 +921,7 @@ window.BookEngine.registerChapter("part0_ch01", "en", [
   "<=> | @PL.ImpDisj[twice]",
   "(\\neg A \\lor B) \\lor (\\neg B \\lor A)",
   "<=  | @PL.Strengthen[dropping $B, \\neg B$],",
-  "    | @MT.MonAmon",
+  "    | @PL.DisjSym, @MT.MonAmon",
   "\\neg A \\lor A -- @PL.LEM",
   "```",
   ":::",
@@ -1146,4 +1146,4 @@ window.BookEngine.registerChapter("part0_ch01", "en", [
   "| @MT.Deduction | 1.6 | @ref:A1.PfDeduction{A1.7} | Induction on proof length (@PL.Leibniz step reduced to primitives via @ref:A1.CondLeibniz and @ref:A1.DefElim) |",
   "",
   "Finally, Section A1.8 of Appendix A1 introduces two-valued valuation semantics (@ref:A1.SemDef) and proves that the seven-axiom, two-rule system built in this chapter is free from contradiction (@ref:A1.Soundness) and misses no tautology (@ref:A1.Post and @ref:A1.FiniteComplete)."
-], {"label": "Ch. 1: Propositional Calculus", "part": "Part 0: Calculational Logic"});
+], {"label": "Ch. 1: Propositional Calculus", "part": "Part 0: Calculational Engine"});

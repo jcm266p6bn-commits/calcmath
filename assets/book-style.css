@@ -661,6 +661,11 @@ math {
   font-size: 1.02em;
 }
 
+math .mml-overline {
+  border-top: 0.065em solid currentColor;
+  padding-top: 0.1em;
+}
+
 .mml-unknown {
   color: var(--err);
   background: var(--err-bg);
@@ -1065,6 +1070,149 @@ body.hide-hints .proof-block:not(.practice-active) .calc-endnote:not(.is-peeked)
 
 .book-main li > .math-display {
   margin: 0.5rem 0 0.55rem;
+}
+
+/* ---------- Cross-Chapter Law & ID Search in TOC Drawer ---------- */
+.toc-search-wrap {
+  position: relative;
+  margin: 0 0 0.85rem;
+}
+
+.toc-search-input {
+  width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0.44rem 2rem 0.44rem 0.7rem;
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Segoe UI", sans-serif;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.toc-search-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--bg);
+}
+
+.toc-search-input::placeholder {
+  color: var(--muted);
+}
+
+.toc-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.toc-search-clear {
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  transform: translateY(-50%);
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 4px;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toc-search-clear:hover {
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+
+.toc-search-count {
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Segoe UI", sans-serif;
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin: 0 0 0.55rem;
+}
+
+.toc-search-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+
+.toc-search-btn {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0.45rem 0.65rem;
+  font: inherit;
+  cursor: pointer;
+  display: block;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.toc-search-btn:hover,
+.toc-search-btn:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  outline: none;
+}
+
+.toc-search-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin-bottom: 0.12rem;
+}
+
+.toc-search-kind {
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Segoe UI", sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--badge-ink);
+  background: var(--badge-bg);
+  padding: 0.05rem 0.38rem;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.toc-search-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toc-search-name {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.toc-search-meta {
+  display: block;
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Segoe UI", sans-serif;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 0.12rem;
 }
 
 .toc-group-label {
