@@ -11,7 +11,7 @@ window.BookEngine.registerChapter("cover", "en", [
   "### Part 0: The Engine of Calculational Reasoning",
   "",
   "* **[Chapter 1: Propositional Calculus](#ch=part0_ch01)** — Constructing classical propositional logic calculationally from three primitive symbols $\\{\\bot, \\lor, \\equiv\\}$, seven axioms, and two inference rules.",
-  "* **Chapter 2: Predicate Calculus** *(planned)* — E-logic first-order predicate logic preserving the unconstrained Deduction Theorem, equality, and Eindhoven quantification notation.",
+  "* **[Chapter 2: Predicate Calculus](#ch=part0_ch02)** — Tourlakis E-logic first-order predicate logic (Weak Generalization Rule, two predicate axioms, and two equality axioms) preserving the unconstrained Deduction Theorem, equality, and Eindhoven quantification notation.",
   "",
   "### Appendices",
   "",

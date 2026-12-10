@@ -2,25 +2,26 @@
    Calculational Mathematics Textbook — Shared Viewer Engine v2 (book-engine.js)
    Classic <script> (IIFE) exposing window.BookEngine for file:// & GitHub Pages
    Features:
-     - Single-HTML multi-chapter loader (content/ja/*.ja.js, content/en/*.en.js)
-       with lazy per-language AST/DAG cache & current-chapter-only DOM/MathML rendering
-     - Backwards compatible with v1 single-chapter registration & embedded markdown
-     - In-page JA | EN toggle preserving chapter, scroll anchor, hints & open drawer
-     - file:// compatible URL hash state (#ch=...&lang=...&id=...) + Back/Forward history
-     - 2-tier TOC drawer (cross-chapter law/ID search + Chapters & Appendices + current chapter h2/h3)
-     - Cross-chapter reference drawer with on-demand MathML rendering & chapter jump
-     - Support for `lemma` declaration kind alongside axiom/rule/def/sugar/derived/theorem/meta
-     - List item continuation support (indented $$...$$ display math & prose inside <li>)
-     - Single I18N dictionary (ja / en) with language-independent logic keys
-     - Recursive-descent Native MathML Core parser (\{ \} separation, NBSP mtext,
-       \dfrac displaystyle, Unicode math alphabets, .mml-unknown fallback)
-     - Dedicated \infer[label]{premise}{conclusion} layout
-     - Balanced bracket scanner for @ID[note], @ID{label}, @ref:ID
-     - Global cross-chapter DAG check (duplicates, undefined, forward, proof self-ref,
-       proves="ID" spec↔proof bridge & 3-color DFS cycles, prose/non-dep previews)
-     - Multi-calc continuous step practice mode per proof-block
-     - Global Hide-Hints toggle (corner brackets + endnotes) with tap-to-peek
-     - navigator.language auto-detection + Paper / Sepia / Ink theme persistence
+   - Single-HTML multi-chapter loader (content/ja/*.ja.js, content/en/*.en.js)
+     with lazy per-language AST/DAG cache & current-chapter-only DOM/MathML rendering
+   - Backwards compatible with v1 single-chapter registration & embedded markdown
+   - In-page JA | EN toggle preserving chapter, scroll anchor, hints & open drawer
+   - file:// compatible URL hash state (#ch=...&lang=...&id=...) + Back/Forward history
+   - 2-tier TOC drawer (cross-chapter law/ID search + Chapters & Appendices + current chapter h2/h3)
+   - Cross-chapter reference drawer with on-demand MathML rendering & chapter jump
+   - Support for `lemma` declaration kind alongside axiom/rule/def/sugar/derived/theorem/meta
+   - List item continuation support (indented $$...$$ display math & prose inside <li>)
+   - Single I18N dictionary (ja / en) with language-independent logic keys
+   - Recursive-descent Native MathML Core parser (\{ \} separation, NBSP mtext,
+     \dfrac displaystyle, Unicode math alphabets, Eindhoven `::` & `\exists!` spacing,
+     extended quantifier/order symbols, .mml-unknown fallback)
+   - Dedicated \infer[label]{premise}{conclusion} & \inferdouble layout
+   - Balanced bracket scanner for @ID[note], @ID{label}, @ref:ID
+   - Global cross-chapter DAG check (duplicates, undefined, forward, proof self-ref,
+     proves="ID" spec↔proof bridge & 3-color DFS cycles, prose/non-dep previews)
+   - Multi-calc continuous step practice mode per proof-block
+   - Global Hide-Hints toggle (corner brackets + endnotes) with tap-to-peek
+   - navigator.language auto-detection + Paper / Sepia / Ink theme persistence
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -337,21 +338,31 @@
     vee: "∨",
     land: "∧",
     wedge: "∧",
+    bigvee: "⋁",
+    bigwedge: "⋀",
     neg: "¬",
     lnot: "¬",
     bot: "⊥",
     top: "⊤",
     vdash: "⊢",
     dashv: "⊣",
+    nvdash: "⊬",
     models: "⊨",
+    nvDash: "⊭",
     triangleq: "≜",
+    doteq: "≐",
+    colon: ":",
     forall: "∀",
     exists: "∃",
+    sum: "∑",
+    prod: "∏",
     times: "×",
     cdot: "·",
     circ: "∘",
     oplus: "⊕",
     otimes: "⊗",
+    bigoplus: "⨁",
+    bigotimes: "⨂",
     pm: "±",
     mp: "∓",
     in: "∈",
@@ -365,6 +376,8 @@
     sqsupseteq: "⊒",
     sqcap: "⊓",
     sqcup: "⊔",
+    bigsqcap: "⨅",
+    bigsqcup: "⨆",
     cap: "∩",
     cup: "∪",
     bigcap: "⋂",
@@ -379,6 +392,14 @@
     geq: "≥",
     neq: "≠",
     ne: "≠",
+    prec: "≺",
+    succ: "≻",
+    preceq: "⪯",
+    succeq: "⪰",
+    lhd: "⊲",
+    rhd: "⊳",
+    triangleleft: "◁",
+    triangleright: "▷",
     sim: "∼",
     approx: "≈",
     cong: "≅",
@@ -475,6 +496,11 @@
     " ": "0.25em"
   };
 
+  const SIZE_MODIFIERS = new Set([
+    "left", "right", "big", "Big", "bigl", "bigr",
+    "Bigl", "Bigr", "bigg", "Bigg", "biggl", "biggr", "Biggl", "Biggr"
+  ]);
+
   const MATH_CAL = {
     A: "𝒜", B: "ℬ", C: "𝒞", D: "𝒟", E: "ℰ", F: "ℱ", G: "𝒢", H: "ℋ", I: "ℐ",
     J: "𝒥", K: "𝒦", L: "ℒ", M: "ℳ", N: "𝒩", O: "𝒪", P: "𝒫", Q: "𝒬", R: "ℛ",
@@ -530,6 +556,11 @@
         i += 2;
         continue;
       }
+      if (ch === ":" && src[i + 1] === ":") {
+        tokens.push({ type: "op", val: "::" });
+        i += 2;
+        continue;
+      }
       if (ch === "\\") {
         if (i + 1 >= src.length) {
           i++;
@@ -556,10 +587,10 @@
             tokens.push({ type: "space", width: TEX_SPACES[cmd] });
             continue;
           }
-          if (cmd === "left" || cmd === "right" || cmd === "big" || cmd === "Big" || cmd === "bigl" || cmd === "bigr") {
+          if (SIZE_MODIFIERS.has(cmd)) {
             continue;
           }
-          if (cmd === "text" || cmd === "textrm" || cmd === "mathrm" || cmd === "mathcal" || cmd === "mathbb" || cmd === "mathbf") {
+          if (cmd === "text" || cmd === "textrm" || cmd === "mathrm" || cmd === "operatorname" || cmd === "mathsf" || cmd === "mathcal" || cmd === "mathbb" || cmd === "mathbf") {
             while (i < src.length && /\s/.test(src[i])) i++;
             const grp = readBalanced(src, i, "{", "}");
             if (grp) {
@@ -674,6 +705,8 @@
       if (t.type === "op") {
         let extra = "";
         if (t.val === ".") extra = ' lspace="0.06em" rspace="0.06em"';
+        else if (t.val === "::") extra = ' lspace="0.22em" rspace="0.22em"';
+        else if (t.val === "!") extra = ' lspace="0em" rspace="0.16em"';
         else if (t.val === "⟺" || t.val === "⟹" || t.val === "⟸" || t.val === "⟷" || t.val === "⟶" || t.val === "⟵") {
           extra = ' stretchy="false"';
         }
@@ -685,7 +718,7 @@
       if (t.type === "font") {
         if (t.cmd === "mathcal") return `<mi mathvariant="normal">${escHtml(mapAlphabet(t.val, MATH_CAL))}</mi>`;
         if (t.cmd === "mathbb") return `<mi mathvariant="normal">${escHtml(mapAlphabet(t.val, MATH_BB))}</mi>`;
-        if (t.cmd === "mathrm") return `<mi mathvariant="normal">${escHtml(t.val)}</mi>`;
+        if (t.cmd === "mathrm" || t.cmd === "operatorname" || t.cmd === "mathsf") return `<mi mathvariant="normal">${escHtml(t.val)}</mi>`;
         if (t.cmd === "mathbf") return `<mi style="font-weight:700" mathvariant="normal">${escHtml(t.val)}</mi>`;
         return `<mi>${escHtml(t.val)}</mi>`;
       }
@@ -821,7 +854,7 @@
         continue;
       }
 
-      const stepM = line.match(/^\s*(<=>|=>|<=|=|\\sqsubseteq|\\sqsupseteq|\\subseteq|\\supseteq|\\equiv)\s*\|\s?(.*)$/);
+      const stepM = line.match(/^\s*(<=>|=>|<=|=|\\sqsubseteq|\\sqsupseteq|\\subseteq|\\supseteq|\\equiv|\\leq|\\le|\\geq|\\ge)\s*\|\s?(.*)$/);
       if (stepM) {
         flushHint();
         currentHint = {
@@ -1627,7 +1660,11 @@
       "\\sqsupseteq": "\\sqsupseteq",
       "\\subseteq": "\\subseteq",
       "\\supseteq": "\\supseteq",
-      "\\equiv": "\\equiv"
+      "\\equiv": "\\equiv",
+      "\\le": "\\le",
+      "\\leq": "\\leq",
+      "\\ge": "\\ge",
+      "\\geq": "\\geq"
     };
 
     function renderCalcGrid(calcNode, stepState) {
@@ -2095,7 +2132,7 @@
 
     function plainSearchText(str) {
       return String(str || "")
-        .replace(/\\(?:mathrm|mathcal|mathbb|mathbf|text|textrm|bar|overline|hat|vec|tilde)\s*\{([^}]*)\}/g, "$1")
+        .replace(/\\(?:mathrm|operatorname|mathsf|mathcal|mathbb|mathbf|text|textrm|bar|overline|hat|vec|tilde)\s*\{([^}]*)\}/g, "$1")
         .replace(/\\[a-zA-Z]+/g, " ")
         .replace(/[$^{}]/g, "")
         .replace(/\s+/g, " ")
