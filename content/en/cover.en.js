@@ -16,7 +16,7 @@ window.BookEngine.registerChapter("cover", "en", [
   "### Appendices",
   "",
   "* **[Appendix A1: Syntax and Meta-Theorems of Propositional Logic](#ch=app_a1)** — Inductive syntax of $\\mathcal{L}_0$, unique readability, uniform substitution, eliminability of definitions, rigorous proofs of all eight meta-theorems from Chapter 1, and two-valued soundness and completeness (Post's theorem).",
-  "* **Appendix A2: Syntax and Meta-Theorems of First-Order Logic** *(planned)* — Two-level syntax of terms and formulas, capture-avoiding substitution, the unconstrained Deduction Theorem, and monotonicity for quantifiers.",
+  "* **[Appendix A2: Syntax and Meta-Theorems of First-Order Logic](#ch=app_a2)** — Two-level syntax of terms and formulas, unique readability, capture-avoiding substitution and three-tier propositional replacement, propositional lifting, equivalence with Tourlakis E-logic, rigorous proofs of all six meta-theorems from Chapter 2 and $\\alpha$-cleaning, and Tarski soundness and consistency.",
   "",
   "---",
   "",
