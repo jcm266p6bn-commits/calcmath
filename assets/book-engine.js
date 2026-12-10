@@ -17,7 +17,7 @@
      - Dedicated \infer[label]{premise}{conclusion} layout
      - Balanced bracket scanner for @ID[note], @ID{label}, @ref:ID
      - Global cross-chapter DAG check (duplicates, undefined, forward, proof self-ref,
-       3-color DFS indirect cycles, prose/non-dep previews)
+       proves="ID" spec↔proof bridge & 3-color DFS cycles, prose/non-dep previews)
      - Multi-calc continuous step practice mode per proof-block
      - Global Hide-Hints toggle (corner brackets + endnotes) with tap-to-peek
      - navigator.language auto-detection + Paper / Sepia / Ink theme persistence
@@ -50,7 +50,7 @@
       dagOk: (n) => `DAG 正常 (${n})`,
       dagOkWithPreview: (n, p) => `DAG 正常 (${n} · 予告 ${p})`,
       dagErr: (e) => `DAG エラー (${e})`,
-      dagChaptersNote: (c) => `検証対象: 全 ${c} 章・付録（登録順の広域 DAG）`,
+      dagChaptersNote: (c, p) => p > 0 ? `検証対象: 全 ${c} 章・付録（登録順の広域 DAG・仕様↔証明接続 ${p} 件）` : `検証対象: 全 ${c} 章・付録（登録順の広域 DAG）`,
       proofLabel: "証明",
       kinds: {
         axiom: "公理",
@@ -75,7 +75,8 @@
       sourceKinds: {
         decl: "宣言",
         proof: "証明",
-        body: "本文"
+        body: "本文",
+        proves: "証明対象"
       },
       formatNote: (s) => `（${s}）`,
       endnoteDash: "—— ",
@@ -93,6 +94,8 @@
       drawerClose: "閉じる",
       drawerJump: "本文の位置へ移動",
       drawerJumpChapter: (chLabel) => `${chLabel} へ移動`,
+      drawerProvesHeading: "証明対象の仕様",
+      drawerProvedByHeading: "この法則の証明",
       drawerDepsHeading: "前提とする法則",
       drawerUsedByHeading: "この法則を参照している項目",
       drawerNoUsedBy: "参照している項目なし",
@@ -120,7 +123,9 @@
       },
       dagDupItem: (id, ch1, ch2) => `${id}（${ch1} と ${ch2} で重複）`,
       dagSelfCycle: (id) => `${id} → ${id}（証明内の自己参照）`,
-      dagIndirectCycle: (path) => `${path.join(" → ")}（間接循環）`,
+      dagSelfProves: (id) => `${id} ⇐ ${id}（proves の自己参照）`,
+      dagIndirectCycle: (path) => `${Array.isArray(path) ? path.join(" → ") : path}（間接循環）`,
+      dagProvesCycle: (pathStr) => `${pathStr}（仕様↔証明をまたぐ循環）`,
       dagForwardItem: (from, to, kindLabel) => `${from}（${kindLabel}） → ${to}`,
       dagUndefItem: (where, id) => `${where}: @${id}`,
       dagPreviewItem: (where, id) => `${where} → ${id}`
@@ -146,7 +151,7 @@
       dagOk: (n) => `DAG OK (${n})`,
       dagOkWithPreview: (n, p) => `DAG OK (${n} · ${p} ${p === 1 ? "preview" : "previews"})`,
       dagErr: (e) => `DAG Errors (${e})`,
-      dagChaptersNote: (c) => `Scope: ${c} registered chapters / appendices (global DAG)`,
+      dagChaptersNote: (c, p) => p > 0 ? `Scope: ${c} registered chapters / appendices (global DAG · ${p} spec↔proof ${p === 1 ? "link" : "links"})` : `Scope: ${c} registered chapters / appendices (global DAG)`,
       proofLabel: "Proof",
       kinds: {
         axiom: "Axiom",
@@ -171,7 +176,8 @@
       sourceKinds: {
         decl: "declaration",
         proof: "proof",
-        body: "prose"
+        body: "prose",
+        proves: "proves"
       },
       formatNote: (s) => ` (${s})`,
       endnoteDash: "— ",
@@ -189,6 +195,8 @@
       drawerClose: "Close",
       drawerJump: "Jump to location",
       drawerJumpChapter: (chLabel) => `Jump to ${chLabel}`,
+      drawerProvesHeading: "Proves",
+      drawerProvedByHeading: "Proved by",
       drawerDepsHeading: "Depends on",
       drawerUsedByHeading: "Referenced by",
       drawerNoUsedBy: "No references found",
@@ -216,7 +224,9 @@
       },
       dagDupItem: (id, ch1, ch2) => `${id} (duplicated in ${ch1} and ${ch2})`,
       dagSelfCycle: (id) => `${id} → ${id} (self-reference in proof)`,
-      dagIndirectCycle: (path) => `${path.join(" → ")} (indirect cycle)`,
+      dagSelfProves: (id) => `${id} ⇐ ${id} (self-reference in proves)`,
+      dagIndirectCycle: (path) => `${Array.isArray(path) ? path.join(" → ") : path} (indirect cycle)`,
+      dagProvesCycle: (pathStr) => `${pathStr} (spec↔proof cycle)`,
       dagForwardItem: (from, to, kindLabel) => `${from} (${kindLabel}) → ${to}`,
       dagUndefItem: (where, id) => `${where}: @${id}`,
       dagPreviewItem: (where, id) => `${where} → ${id}`
@@ -772,7 +782,7 @@
   const DIV_ANY_RE = /^:::(axiom|rule|def|sugar|derived|lemma|theorem|meta|proof)\b/;
 
   function parseAttrs(attrStr) {
-    const res = { id: null, name: null, uses: [] };
+    const res = { id: null, name: null, uses: [], proves: [] };
     if (!attrStr) return res;
     const idM = attrStr.match(/#([A-Za-z0-9._-]+)/);
     if (idM) res.id = idM[1];
@@ -781,6 +791,10 @@
     const usesM = attrStr.match(/uses="([^"]*)"/);
     if (usesM) {
       res.uses = usesM[1].split(",").map((s) => s.trim()).filter(Boolean);
+    }
+    const provesM = attrStr.match(/proves="([^"]*)"/);
+    if (provesM) {
+      res.proves = provesM[1].split(",").map((s) => s.trim()).filter(Boolean);
     }
     return res;
   }
@@ -888,6 +902,7 @@
           id: attrs.id,
           name: attrs.name,
           uses: attrs.uses,
+          proves: attrs.proves,
           sec: ctx ? ctx.currentSec : "",
           rawBody,
           children
@@ -1156,7 +1171,7 @@
 
     if (externalRegistry && typeof externalRegistry === "object") {
       for (const [id, info] of Object.entries(externalRegistry)) {
-        extMap.set(id, Object.assign({}, info, { id, external: true, deps: info.deps || [], usedBy: [] }));
+        extMap.set(id, Object.assign({}, info, { id, external: true, deps: info.deps || [], usedBy: [], proves: info.proves || [], provedBy: [] }));
       }
     }
 
@@ -1187,6 +1202,8 @@
             proofNode: null,
             deps: new Set(),
             usedBy: new Set(),
+            proves: new Set(),
+            provedBy: new Set(),
             external: false
           };
           registry.set(node.id, entry);
@@ -1206,10 +1223,12 @@
     const forwardRefs = [];
     const cycles = [];
     const previewRefs = [];
+    const provesLinks = [];
     const seenUndef = new Set();
     const seenForward = new Set();
     const seenSelfCycle = new Set();
     const seenPreview = new Set();
+    const seenProves = new Set();
 
     function lookup(id) {
       return registry.get(id) || extMap.get(id) || null;
@@ -1241,6 +1260,35 @@
             seenForward.add(fkey);
             forwardRefs.push({ from: target.id, to: refId, sourceKind });
           }
+        }
+      }
+    }
+
+    function recordProves(proofEntry, specId) {
+      const specInfo = lookup(specId);
+      if (!specInfo) {
+        const key = `${proofEntry.id}|proves|${specId}`;
+        if (!seenUndef.has(key)) {
+          seenUndef.add(key);
+          undefinedRefs.push({ where: `${proofEntry.id} (${langPack.sourceKinds.proves})`, id: specId });
+        }
+        return;
+      }
+      if (specId === proofEntry.id) {
+        const selfKey = `proves|${proofEntry.id}`;
+        if (!seenSelfCycle.has(selfKey)) {
+          seenSelfCycle.add(selfKey);
+          cycles.push(langPack.dagSelfProves(proofEntry.id));
+        }
+        return;
+      }
+      proofEntry.proves.add(specId);
+      if (!specInfo.external) {
+        specInfo.provedBy.add(proofEntry.id);
+        const pkey = `${proofEntry.id}|${specId}`;
+        if (!seenProves.has(pkey)) {
+          seenProves.add(pkey);
+          provesLinks.push({ proofId: proofEntry.id, specId });
         }
       }
     }
@@ -1308,6 +1356,7 @@
           const entry = registry.get(node.id);
           if (!entry || entry.node !== node) continue; // skip duplicate decl
           seenDeclCount = entry.orderIndex + 1;
+          for (const p of (node.proves || [])) recordProves(entry, p);
           for (const u of node.uses) recordDep(entry, u, "decl");
           walkStrings(node.children, (txt) => {
             scanRefsInText(txt, (r) => {
@@ -1320,6 +1369,7 @@
         if (node.type === "proof" && node.ownerId) {
           const entry = registry.get(node.ownerId);
           if (!entry) continue;
+          for (const p of (node.proves || [])) recordProves(entry, p);
           for (const u of node.uses) recordDep(entry, u, "proof");
           walkStrings(node.children, (txt) => {
             scanRefsInText(txt, (r) => {
@@ -1335,37 +1385,52 @@
       }
     }
 
-    // Pass 3: 3-Color DFS for indirect cycles (runs ONLY when forwardRefs > 0 -> zero cost on valid DAG)
-    if (forwardRefs.length > 0) {
+    // Pass 3: 3-Color DFS for indirect cycles across both `deps` and `proves` spec↔proof bridges
+    if (forwardRefs.length > 0 || provesLinks.length > 0) {
       const color = new Map();
-      const stack = [];
+      const nodeStack = [];
+      const edgeStack = [];
       const seenCycleKey = new Set();
+
+      function visitEdge(uId, vId, edgeKind) {
+        if (!registry.has(vId) || vId === uId) return;
+        const c = color.get(vId) || 0;
+        if (c === 1) {
+          const idx = nodeStack.indexOf(vId);
+          const cycleNodes = nodeStack.slice(idx).concat(vId);
+          const cycleEdges = edgeStack.slice(idx).concat(edgeKind);
+          const minNode = cycleNodes.slice(0, -1).reduce((a, b) => (a < b ? a : b));
+          const normIdx = cycleNodes.indexOf(minNode);
+          const normNodes = cycleNodes.slice(normIdx, -1).concat(cycleNodes.slice(0, normIdx), minNode);
+          const normEdges = cycleEdges.slice(normIdx).concat(cycleEdges.slice(0, normIdx));
+          const key = normNodes.map((nd, i) => (i < normEdges.length ? `${nd}|${normEdges[i]}|` : nd)).join("");
+          if (!seenCycleKey.has(key)) {
+            seenCycleKey.add(key);
+            if (cycleEdges.includes("proves")) {
+              const pathStr = cycleNodes
+                .map((nd, i) => (i === 0 ? nd : (cycleEdges[i - 1] === "proves" ? ` ⇐ ${nd}` : ` → ${nd}`)))
+                .join("");
+              cycles.push(langPack.dagProvesCycle(pathStr));
+            } else {
+              cycles.push(langPack.dagIndirectCycle(cycleNodes));
+            }
+          }
+        } else if (c === 0) {
+          edgeStack.push(edgeKind);
+          dfs(vId);
+          edgeStack.pop();
+        }
+      }
 
       function dfs(uId) {
         color.set(uId, 1);
-        stack.push(uId);
+        nodeStack.push(uId);
         const entry = registry.get(uId);
         if (entry) {
-          for (const vId of entry.deps) {
-            if (!registry.has(vId) || vId === uId) continue;
-            const c = color.get(vId) || 0;
-            if (c === 1) {
-              const idx = stack.indexOf(vId);
-              const cyclePath = stack.slice(idx).concat(vId);
-              const minNode = cyclePath.slice(0, -1).reduce((a, b) => (a < b ? a : b));
-              const normIdx = cyclePath.indexOf(minNode);
-              const norm = cyclePath.slice(normIdx, -1).concat(cyclePath.slice(0, normIdx), minNode);
-              const key = norm.join("->");
-              if (!seenCycleKey.has(key)) {
-                seenCycleKey.add(key);
-                cycles.push(langPack.dagIndirectCycle(cyclePath));
-              }
-            } else if (c === 0) {
-              dfs(vId);
-            }
-          }
+          for (const vId of entry.deps) visitEdge(uId, vId, "dep");
+          for (const pfId of entry.provedBy) visitEdge(uId, pfId, "proves");
         }
-        stack.pop();
+        nodeStack.pop();
         color.set(uId, 2);
       }
 
@@ -1384,6 +1449,7 @@
       extMap,
       order,
       edgeCount,
+      provesCount: provesLinks.length,
       duplicateIds,
       undefinedRefs,
       forwardRefs,
@@ -2386,8 +2452,8 @@
               ? `<p class="drawer-empty">${escHtml(sec.none)}</p>`
               : `<ul class="dag-list">${arr.map((x) => `<li>${escHtml(fmt(x))}</li>`).join("")}</ul>`;
 
-          const scopeNote = dag.chapterCount > 1
-            ? `<p class="dag-chapters-note">${escHtml(langPack.dagChaptersNote(dag.chapterCount))}</p>`
+          const scopeNote = (dag.chapterCount > 1 || dag.provesCount > 0)
+            ? `<p class="dag-chapters-note">${escHtml(langPack.dagChaptersNote(dag.chapterCount, dag.provesCount))}</p>`
             : "";
 
           drawerBody.innerHTML = `
@@ -2433,6 +2499,8 @@ ${listOrNone(dag.previewRefs, (x) => langPack.dagPreviewItem(x.where, x.id))}`;
           ? (info.html || renderer.renderRich(info.body || ""))
           : renderer.renderNodes(info.node.children, null, false);
 
+        const provesArr = Array.from(info.proves || []);
+        const provedByArr = Array.from(info.provedBy || []);
         const depsArr = Array.from(info.deps || []);
         const usedByArr = Array.from(info.usedBy || []);
 
@@ -2445,6 +2513,14 @@ ${listOrNone(dag.previewRefs, (x) => langPack.dagPreviewItem(x.where, x.id))}`;
               : "";
             return `<button type="button" class="dep-chip" data-ref="${escHtml(cid)}">${renderer.renderRich(cname)}${chCue}</button>`;
           }).join("")}</div>`;
+
+        const provesSectionHtml = provesArr.length > 0
+          ? `<div class="drawer-section-title">${escHtml(langPack.drawerProvesHeading)}</div>${renderChips(provesArr)}`
+          : "";
+
+        const provedBySectionHtml = provedByArr.length > 0
+          ? `<div class="drawer-section-title">${escHtml(langPack.drawerProvedByHeading)}</div>${renderChips(provedByArr)}`
+          : "";
 
         const depsHtml = depsArr.length > 0
           ? renderChips(depsArr)
@@ -2469,6 +2545,8 @@ ${listOrNone(dag.previewRefs, (x) => langPack.dagPreviewItem(x.where, x.id))}`;
 <div class="drawer-meta">${escHtml(metaText)}</div>
 ${jumpBtn}
 <div class="drawer-card">${bodyHtml}</div>
+${provesSectionHtml}
+${provedBySectionHtml}
 <div class="drawer-section-title">${escHtml(langPack.drawerDepsHeading)}</div>
 ${depsHtml}
 <div class="drawer-section-title">${escHtml(langPack.drawerUsedByHeading)}</div>
